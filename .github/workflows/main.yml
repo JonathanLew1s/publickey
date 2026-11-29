@@ -1,6 +1,6 @@
 # Stamped by github-policy (`policy sync`). Do not edit here; change
 # github-policy. Profile: config / publish: none / apply: none / runs_on: github
-# Inlined from github-policy v9 (6aff29d25bc20958e729a89e4a037957597fd485): public repos cannot call
+# Inlined from github-policy v10 (fd12c1e8e532cde3a5e402eca1c2f3bafb61f737): public repos cannot call
 # workflows in the private github-policy repo.
 name: main
 
@@ -134,6 +134,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0  # ci/check may diff CI_BASE..CI_HEAD
+          # repo code (ci/check) never sees the job token in .git/config
+          persist-credentials: false
       # Every profile gets Python: the upstream runner image
       # (ghcr.io/actions/actions-runner) ships none, and ci/check may use it.
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
@@ -609,13 +611,19 @@ jobs:
               return out
 
 
+          def read_head(path: Path, size: int) -> bytes:
+              """A file's first `size` bytes (closed after reading)."""
+              with path.open("rb") as f:
+                  return f.read(size)
+
+
           def check_hygiene(ctx: Context) -> list[Finding]:
               out = []
               yaml = []
               for path in ctx.changed():
                   full = ctx.root / path
                   size = full.stat().st_size
-                  data = full.read_bytes() if size <= MAX_BYTES else full.open("rb").read(8000)
+                  data = full.read_bytes() if size <= MAX_BYTES else read_head(full, 8000)
                   out += hygiene_file(path, data, size)
                   if path.endswith((".yml", ".yaml")) and not in_helm_templates(ctx.root, path):
                       yaml.append(path)
@@ -629,7 +637,7 @@ jobs:
           def check_shellcheck(ctx: Context) -> list[Finding]:
               """Changed *.sh files and shell scripts in ci/. A repo .shellcheckrc is not
               read; `# shellcheck disable=` on a line still works."""
-              files = [p for p in ctx.changed() if is_shell(p, (ctx.root / p).open("rb").read(200))]
+              files = [p for p in ctx.changed() if is_shell(p, read_head(ctx.root / p, 200))]
               if not files:
                   return []
               proc = ctx.run([str(ctx.tool("shellcheck")), "--norc", "--severity=warning", "--format=json1", *files])
@@ -717,7 +725,7 @@ jobs:
                   return []
               out = []
               for path in ctx.changed():
-                  if not is_binary((ctx.root / path).open("rb").read(8000)):
+                  if not is_binary(read_head(ctx.root / path, 8000)):
                       out += financial_lines(path, ctx.added_lines(path))
               return out
 
