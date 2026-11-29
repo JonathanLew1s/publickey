@@ -1,6 +1,6 @@
 # Stamped by github-policy (`policy sync`). Do not edit here; change
 # github-policy. Profile: config / publish: none / apply: none / runs_on: github
-# Inlined from github-policy v8 (4459ddf9aa1eb5b5843540827d650aec1032eda3): public repos cannot call
+# Inlined from github-policy v9 (6aff29d25bc20958e729a89e4a037957597fd485): public repos cannot call
 # workflows in the private github-policy repo.
 name: main
 
@@ -12,6 +12,13 @@ on:
 
 permissions:
   contents: read
+
+# A new push to a PR cancels that PR's older run (queued or running): one
+# runner slot, no superseded work. Every other run is keyed on its own run id,
+# so it is never grouped or cancelled (publish keeps its job-level group).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   ci-image:
