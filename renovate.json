@@ -1,0 +1,91 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Stamped by github-policy (`policy sync`) v8: its renovate/default.json inlined, since a public repo cannot extend the private github-policy repo. Do not edit here.",
+  "extends": [
+    "config:recommended"
+  ],
+  "labels": [
+    "renovate"
+  ],
+  "dependencyDashboard": {
+    "enabled": true
+  },
+  "semanticCommits": "enabled",
+  "rebaseWhen": "conflicted",
+  "prConcurrentLimit": 5,
+  "timezone": "UTC",
+  "schedule": [
+    "before 6am"
+  ],
+  "pinDigests": true,
+  "automerge": false,
+  "minimumReleaseAge": "3 days",
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "labels": [
+      "security"
+    ],
+    "schedule": [
+      "at any time"
+    ],
+    "minimumReleaseAge": null
+  },
+  "ignoreDeps": [
+    "JonathanLew1s/github-policy"
+  ],
+  "packageRules": [
+    {
+      "description": "Group non-major updates",
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "non-major dependencies"
+    },
+    {
+      "description": "Group digest updates weekly",
+      "matchUpdateTypes": [
+        "digest"
+      ],
+      "groupName": "container digests",
+      "schedule": [
+        "before 6am on monday"
+      ]
+    },
+    {
+      "description": "Group GitHub Actions patch and minor updates",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "patch",
+        "minor"
+      ],
+      "groupName": "GitHub Actions"
+    },
+    {
+      "description": "Group mise patch updates",
+      "matchManagers": [
+        "mise"
+      ],
+      "matchUpdateTypes": [
+        "patch"
+      ],
+      "groupName": "mise patches"
+    },
+    {
+      "description": "Own images are releases: immediate, individual, any time (event runs after a publish).",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/jonathanlew1s/**"
+      ],
+      "minimumReleaseAge": null,
+      "schedule": [
+        "at any time"
+      ],
+      "groupName": null
+    }
+  ]
+}
