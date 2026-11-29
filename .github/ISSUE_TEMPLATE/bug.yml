@@ -1,0 +1,35 @@
+# Stamped by github-policy (`policy sync`). Do not edit here; change github-policy.
+name: Bug
+description: Something is broken or behaves differently than documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: {label: What happened}
+    validations: {required: true}
+  - type: textarea
+    id: expected
+    attributes: {label: What was expected}
+    validations: {required: true}
+  - type: textarea
+    id: steps
+    attributes: {label: Steps to reproduce, placeholder: "1. ...\n2. ..."}
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes: {label: Version or commit, placeholder: sha-0123456789ab}
+    validations: {required: false}
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or output
+      description: Redact secrets, tokens, personal and financial data first.
+      render: text
+    validations: {required: false}
+  - type: checkboxes
+    id: sensitive
+    attributes:
+      label: Sensitive data
+      options:
+        - label: This issue contains no sensitive data (secrets, credentials, personal or real financial data).
+          required: true

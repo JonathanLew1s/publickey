@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# publickey CI (github-policy contract): the published key is a valid OpenSSH public key.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+ssh-keygen -l -f id_ed25519.pub
