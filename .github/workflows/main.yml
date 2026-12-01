@@ -1,6 +1,6 @@
 # Stamped by github-policy (`policy sync`). Do not edit here; change
 # github-policy. Profile: config / publish: none / apply: none / runs_on: github
-# Inlined from github-policy v11 (da510c81cb2b5d946a68173e2688db1452e22fd1): public repos cannot call
+# Inlined from github-policy v12 (91d64a23def586dea9b90444130c15678442a248): public repos cannot call
 # workflows in the private github-policy repo.
 name: main
 
@@ -209,7 +209,7 @@ jobs:
           # renovate.json keys a repo may set beside the central `extends` (sync keeps
           # these and drops the rest).
           RENOVATE_KEYS = {"$schema", "description", "extends", "customManagers", "packageRules",
-                           "ignorePaths", "ignoreDeps"}
+                           "ignorePaths", "ignoreDeps", "kubernetes", "argocd"}
           TRIVY_SECTIONS = ("vulnerabilities", "misconfigurations", "secrets", "licenses")
           DATA_CLASSES = {"none", "financial"}
           SYNTHETIC = "policy: synthetic"
