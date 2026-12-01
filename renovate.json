@@ -1,15 +1,13 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Stamped by github-policy (`policy sync`) v11: its renovate/default.json inlined, since a repo's Renovate token cannot read the private github-policy repo. Do not edit here.",
+  "description": "Stamped by github-policy (`policy sync`) v12: its renovate/default.json inlined, since a repo's Renovate token cannot read the private github-policy repo. Do not edit here.",
   "extends": [
     "config:recommended"
   ],
   "labels": [
     "renovate"
   ],
-  "dependencyDashboard": {
-    "enabled": true
-  },
+  "dependencyDashboard": true,
   "semanticCommits": "enabled",
   "rebaseWhen": "conflicted",
   "prConcurrentLimit": 5,
