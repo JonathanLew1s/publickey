@@ -1,6 +1,6 @@
 # Stamped by github-policy (`policy sync`). Do not edit here; change
 # github-policy. Profile: config / publish: none / apply: none / runs_on: github
-# Inlined from github-policy v12 (91d64a23def586dea9b90444130c15678442a248): public repos cannot call
+# Inlined from github-policy v13 (cc37fcc21d9c6b1bc69f3620cc0e6a50d62aafa0): public repos cannot call
 # workflows in the private github-policy repo.
 name: main
 
@@ -274,7 +274,7 @@ jobs:
                   return self.installed[name]
 
               def run(self, argv: list[str], **kw) -> subprocess.CompletedProcess:
-                  return subprocess.run(argv, cwd=self.root, capture_output=True, text=True, **kw)
+                  return subprocess.run(argv, **{"cwd": self.root, "capture_output": True, "text": True, **kw})
 
 
           # --- tools --------------------------------------------------------------------
@@ -675,12 +675,9 @@ jobs:
               """Renovate's own validator, when the PR changes renovate.json."""
               if "renovate.json" not in ctx.changed():
                   return []
-              node_bin = ctx.tool("node")
-              env = {**os.environ, "PATH": f"{node_bin}{os.pathsep}{os.environ.get('PATH', '')}",
-                     "npm_config_cache": str(ctx.work / "npm"), "npm_config_update_notifier": "false",
-                     "npm_config_ignore_scripts": "true", "npm_config_fund": "false", "npm_config_audit": "false"}
+              env = renovate_env(ctx)
               version = ctx.settings["tools"]["renovate"]["version"]
-              proc = ctx.run([str(node_bin / "npm"), "exec", "--yes", f"--package=renovate@{version}", "--",
+              proc = ctx.run([str(ctx.tool("node") / "npm"), "exec", "--yes", f"--package=renovate@{version}", "--",
                               "renovate-config-validator", "--strict", "renovate.json"], env=env)
               if proc.returncode != 0:
                   text = proc.stdout + proc.stderr
@@ -689,6 +686,85 @@ jobs:
                   detail = detail.strip()[-1500:]
                   return [Finding("renovate", f"renovate-config-validator failed: {detail}", "renovate.json")]
               return []
+
+
+          # renovate-coverage: a manager whose package count falls by more than this
+          # fraction (and more than COVERAGE_SLACK packages) fails; one that disappears
+          # always fails.
+          COVERAGE_DROP = 0.10
+          COVERAGE_SLACK = 2
+          # Renovate settings the runner's environment must not inject into the offline extract.
+          RENOVATE_ENV = re.compile(r"^(RENOVATE_|GITHUB_COM_TOKEN$|GH_TOKEN$|GITHUB_TOKEN$)")
+
+
+          def renovate_env(ctx: Context) -> dict[str, str]:
+              node_bin = ctx.tool("node")
+              env = {k: v for k, v in os.environ.items() if not RENOVATE_ENV.match(k)}
+              return {**env, "PATH": f"{node_bin}{os.pathsep}{env.get('PATH', '')}",
+                      "npm_config_cache": str(ctx.work / "npm"), "npm_config_update_notifier": "false",
+                      "npm_config_ignore_scripts": "true", "npm_config_fund": "false", "npm_config_audit": "false"}
+
+
+          def extract_counts(report: dict) -> dict[str, int]:
+              """Packages per manager in a Renovate `--report-type=file` report."""
+              counts: dict[str, int] = {}
+              for repo in (report.get("repositories") or {}).values():
+                  for manager, files in (repo.get("packageFiles") or {}).items():
+                      counts[manager] = counts.get(manager, 0) + sum(len(f.get("deps") or []) for f in files)
+              return counts
+
+
+          def coverage_findings(base: dict[str, int], head: dict[str, int]) -> list[Finding]:
+              out = []
+              for manager, before in sorted(base.items()):
+                  after = head.get(manager, 0)
+                  if before and not after:
+                      out.append(Finding("renovate-coverage", f"manager {manager} no longer finds any package "
+                                         f"({before} on the base branch): Renovate would stop tracking them", "renovate.json"))
+                  elif before - after > max(COVERAGE_SLACK, before * COVERAGE_DROP):
+                      out.append(Finding("renovate-coverage", f"manager {manager} finds {after} packages, {before} on the "
+                                         f"base branch (more than {COVERAGE_DROP:.0%} fewer)", "renovate.json"))
+              return out
+
+
+          def renovate_extract(ctx: Context, cwd: Path, env: dict[str, str]) -> dict[str, int]:
+              """Renovate's own extraction, offline: platform local, no token, no lookups."""
+              report = ctx.work / f"renovate-{cwd.name}.json"
+              version = ctx.settings["tools"]["renovate"]["version"]
+              proc = ctx.run([str(ctx.tool("node") / "npm"), "exec", "--yes", f"--package=renovate@{version}", "--",
+                              "renovate", "--platform=local", "--dry-run=extract", "--onboarding=false",
+                              "--require-config=optional", "--report-type=file", f"--report-path={report}"],
+                             cwd=cwd, env={**env, "LOG_LEVEL": "warn"})
+              if proc.returncode != 0 or not report.is_file():
+                  raise RuntimeError(f"renovate extract failed: {(proc.stdout + proc.stderr).strip()[-800:]}")
+              return extract_counts(json.loads(report.read_text()))
+
+
+          def check_renovate_coverage(ctx: Context) -> list[Finding]:
+              """github-policy#41: a renovate.json change (a stamp, or by hand) must not
+              lose coverage. Renovate extracts at the base and at the head; a manager that
+              disappears or loses more than COVERAGE_DROP of its packages fails. Only when
+              the PR changes renovate.json: a PR that deletes manifests loses packages on
+              purpose, and the extract costs a Renovate run per side."""
+              if not ctx.base:
+                  return []
+              merge_base = ctx.git("merge-base", ctx.base, ctx.head).strip()
+              if subprocess.run(["git", "cat-file", "-e", f"{merge_base}:renovate.json"], cwd=ctx.root,
+                                capture_output=True).returncode != 0:
+                  return []  # no Renovate on the base branch: nothing to lose
+              if not (ctx.root / "renovate.json").is_file():
+                  return [Finding("renovate-coverage", "renovate.json removed: Renovate would stop for this repo",
+                                  "renovate.json")]
+              if "renovate.json" not in ctx.changed():
+                  return []
+              env = renovate_env(ctx)
+              base_tree = ctx.work / "base"
+              ctx.git("worktree", "add", "--detach", str(base_tree), merge_base)
+              try:
+                  base = renovate_extract(ctx, base_tree, env)
+              finally:
+                  subprocess.run(["git", "worktree", "remove", "--force", str(base_tree)], cwd=ctx.root, capture_output=True)
+              return coverage_findings(base, renovate_extract(ctx, ctx.root, env))
 
 
           FINANCIAL = [
@@ -811,6 +887,7 @@ jobs:
               ("shellcheck", check_shellcheck),
               ("hadolint", check_hadolint),
               ("renovate", check_renovate),
+              ("renovate-coverage", check_renovate_coverage),
               ("data-class", check_data_class),
               ("pr-title", check_pr_title),
               ("ruff", check_ruff),
