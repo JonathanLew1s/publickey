@@ -16,4 +16,6 @@
   handled, pinned dependencies, no dead code, Docker-free CI. `ci / gate`
   runs the central checks before `ci/check`; a repo can add checks, not
   remove them. PR titles are 'type: subject'.
+- In Python repos, run `ruff check` before pushing. It uses the repo's
+  Ruff config, which extends `.github/ruff-baseline.toml`.
 <!-- github-policy:end -->

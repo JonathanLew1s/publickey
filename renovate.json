@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Stamped by github-policy (`policy sync`) v17: its renovate/default.json inlined, since a repo's Renovate token cannot read the private github-policy repo. Do not edit here.",
+  "description": "Stamped by github-policy (`policy sync`) v20: its renovate/default.json inlined, since a repo's Renovate token cannot read the private github-policy repo. Do not edit here.",
   "extends": [
     "config:recommended"
   ],
