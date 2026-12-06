@@ -54,17 +54,40 @@ for the author and the reviewer.
 
 ### python
 
-- **Ruff baseline**: `standards/ruff-baseline.toml`, run by the gate on
-  changed Python files: pycodestyle errors (`E4`, `E7`, `E9`), pyflakes
-  (`F`), bugbear (`B`), and bandit (`S`) without `S101` (assert, for tests)
-  and `S603`/`S607` (every subprocess call; `S602` `shell=True` stays).
-- A repo's ruff config **may extend** the baseline (more `select`,
-  `extend-select`, its own `ignore` for rules outside it) and **may not
-  reduce** it: an `ignore`, `extend-ignore` or `per-file-ignores` entry that
-  covers a baseline rule fails `ruff`. A single line may still carry
-  `# noqa: CODE` with a reason.
+- `policy sync` stamps an exact copy of `standards/ruff-baseline.toml` at
+  `.github/ruff-baseline.toml`. Add `extend = ".github/ruff-baseline.toml"`
+  to the top level of the repo's `ruff.toml` or `.ruff.toml`, or under
+  `[tool.ruff]` in `pyproject.toml`. For configs in subdirectories, use a
+  path relative to the config file. The gate advises when the setting is
+  missing or points elsewhere.
+- The baseline includes pycodestyle errors (`E4`, `E7`, `E9`), pyflakes
+  (`F`), bugbear (`B`), and selected bandit rules (`S`). It leaves out
+  `S101` (asserts in tests) and `S603`/`S607` (subprocess calls) and keeps
+  `S602` (`shell=True`). Repos may enable
+  more rules and ignore rules outside the baseline. An `ignore`,
+  `extend-ignore`, `per-file-ignores` or `extend-per-file-ignores` entry
+  covering a baseline rule fails the gate in block mode. Use `# noqa: CODE`
+  with a reason for an individual exception.
+- **Clean on change.** The gate runs Ruff on changed Python files. In block
+  mode, findings on lines a PR adds or modifies are errors. Findings on
+  other lines are advisory warnings. Full-repo runs treat findings on all
+  lines as errors in block mode.
 - Type checking, formatting and further rules are the repo's own, in
   `ci/check`.
+
+## Security scanning
+
+Decided 2026-12-06: there is no CodeQL or other deep SAST. Code scanning on
+private repos needs GitHub Advanced Security, which this account doesn't
+have. Security scanning is:
+
+- bandit rules through the Ruff baseline (Python): SQL built from strings,
+  weak crypto and TLS, `shell=True`, hard-coded secrets and temp paths;
+- `gitleaks` for secrets in every PR's commits;
+- Trivy for vulnerable dependencies, misconfiguration and images (the gate,
+  and each image repo's `ci/test-image` before a push).
+
+Semgrep in the gate is the next step if this proves too shallow.
 
 ## Exceptions
 
