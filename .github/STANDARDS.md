@@ -59,7 +59,9 @@ for the author and the reviewer.
   to the top level of the repo's `ruff.toml` or `.ruff.toml`, or under
   `[tool.ruff]` in `pyproject.toml`. For configs in subdirectories, use a
   path relative to the config file. The gate advises when the setting is
-  missing or points elsewhere.
+  missing or points elsewhere. The baseline selects an exact set of rules.
+  Add repo-specific rules with `lint.extend-select`. A `lint.select` in the
+  repo config replaces the baseline selection and triggers a gate advisory.
 - The baseline includes pycodestyle errors (`E4`, `E7`, `E9`), pyflakes
   (`F`), bugbear (`B`), and selected bandit rules (`S`). It leaves out
   `S101` (asserts in tests) and `S603`/`S607` (subprocess calls) and keeps
@@ -68,6 +70,12 @@ for the author and the reviewer.
   `extend-ignore`, `per-file-ignores` or `extend-per-file-ignores` entry
   covering a baseline rule fails the gate in block mode. Use `# noqa: CODE`
   with a reason for an individual exception.
+- Pre-commit runs the same Ruff version as the gate. Pin the
+  `astral-sh/ruff-pre-commit` revision to the gate's Ruff version and keep the
+  baseline rules active in the hook arguments. Renovate groups Ruff updates
+  and targets the version in each repo's pinned policy release. The gate
+  advises when the hook revision differs or `--ignore` or `--extend-ignore`
+  drops a baseline rule.
 - **Clean on change.** The gate runs Ruff on changed Python files. In block
   mode, findings on lines a PR adds or modifies are errors. Findings on
   other lines are advisory warnings. Full-repo runs treat findings on all

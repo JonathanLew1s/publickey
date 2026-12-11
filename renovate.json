@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Stamped by github-policy (`policy sync`) v20: its renovate/default.json inlined, since a repo's Renovate token cannot read the private github-policy repo. Do not edit here.",
+  "description": "Stamped by github-policy (`policy sync`) v22: its renovate/default.json inlined, since a repo's Renovate token cannot read the private github-policy repo. Do not edit here.",
   "extends": [
     "config:recommended"
   ],
@@ -18,7 +18,12 @@
     "before 6am"
   ],
   "pinDigests": true,
-  "automerge": false,
+  "registryAliases": {
+    "lscr.io": "ghcr.io"
+  },
+  "automerge": true,
+  "automergeType": "pr",
+  "platformAutomerge": true,
   "minimumReleaseAge": "3 days",
   "minimumReleaseAgeBehaviour": "timestamp-optional",
   "vulnerabilityAlerts": {
@@ -34,6 +39,9 @@
   "ignoreDeps": [
     "JonathanLew1s/github-policy"
   ],
+  "pre-commit": {
+    "enabled": true
+  },
   "packageRules": [
     {
       "description": "Group non-major updates",
@@ -75,6 +83,17 @@
       "groupName": "mise patches"
     },
     {
+      "description": "Group the central Ruff binary and the Ruff pre-commit hooks",
+      "matchPackageNames": [
+        "astral-sh/ruff",
+        "astral-sh/ruff-pre-commit"
+      ],
+      "groupName": "ruff",
+      "groupSingleUpdates": true,
+      "separateMajorMinor": false,
+      "allowedVersions": "/^v?0\\.17\\.5$/"
+    },
+    {
       "description": "Own images are releases: immediate, individual, any time (event runs after a publish), never held by the PR limits (Renovate honours the limits per update; 0 is no limit, and a branch with an unlimited update is unlimited).",
       "matchDatasources": [
         "docker"
@@ -87,7 +106,6 @@
         "at any time"
       ],
       "groupName": null,
-      "automerge": false,
       "prConcurrentLimit": 0,
       "prHourlyLimit": 0
     },
