@@ -1,6 +1,6 @@
 # Stamped by github-policy (`policy sync`). Do not edit here; change
 # github-policy. Profile: config / publish: none / apply: none / runs_on: github
-# Inlined from github-policy v22 (4b2be925991beb19bf35632ec5b7eb9084783130): public repos cannot call
+# Inlined from github-policy v23 (d315836e621cb533fc06a08794f7e39a778c2199): public repos cannot call
 # workflows in the private github-policy repo.
 name: main
 

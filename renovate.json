@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Stamped by github-policy (`policy sync`) v22: its renovate/default.json inlined, since a repo's Renovate token cannot read the private github-policy repo. Do not edit here.",
+  "description": "Stamped by github-policy (`policy sync`) v23: its renovate/default.json inlined, since a repo's Renovate token cannot read the private github-policy repo. Do not edit here.",
   "extends": [
     "config:recommended"
   ],
@@ -14,9 +14,6 @@
   "prHourlyLimit": 0,
   "semanticCommitScope": "{{#if parentDir}}{{parentDir}}{{else}}deps{{/if}}",
   "timezone": "UTC",
-  "schedule": [
-    "before 6am"
-  ],
   "pinDigests": true,
   "registryAliases": {
     "lscr.io": "ghcr.io"
@@ -24,17 +21,11 @@
   "automerge": true,
   "automergeType": "pr",
   "platformAutomerge": true,
-  "minimumReleaseAge": "3 days",
-  "minimumReleaseAgeBehaviour": "timestamp-optional",
   "vulnerabilityAlerts": {
     "enabled": true,
     "labels": [
       "security"
-    ],
-    "schedule": [
-      "at any time"
-    ],
-    "minimumReleaseAge": null
+    ]
   },
   "ignoreDeps": [
     "JonathanLew1s/github-policy"
@@ -50,16 +41,6 @@
         "patch"
       ],
       "groupName": "non-major dependencies"
-    },
-    {
-      "description": "Group digest updates weekly",
-      "matchUpdateTypes": [
-        "digest"
-      ],
-      "groupName": "container digests",
-      "schedule": [
-        "before 6am on monday"
-      ]
     },
     {
       "description": "Group GitHub Actions patch and minor updates",
@@ -121,20 +102,6 @@
         "!JonathanLew1s/talos"
       ],
       "enabled": false
-    },
-    {
-      "description": "Own images are releases: immediate, individual, any time (event runs after a publish).",
-      "matchDatasources": [
-        "docker"
-      ],
-      "matchPackageNames": [
-        "ghcr.io/jonathanlew1s/**"
-      ],
-      "minimumReleaseAge": null,
-      "schedule": [
-        "at any time"
-      ],
-      "groupName": null
     }
   ]
 }
